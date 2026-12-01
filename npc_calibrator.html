@@ -141,7 +141,8 @@
 
 <script>
 const REGION_IMAGES = {
-  "windyplains": "assets/regions/windyplains.webp"
+  "windyplains": "assets/regions/windyplains.webp",
+  "verdantforest": "assets/regions/verdantforest.webp"
 };
 const LOCATION_IMAGES = {
   "azurecastle": "assets/locations/azurecastle.webp",
@@ -151,7 +152,11 @@ const LOCATION_IMAGES = {
   "ironwallfort": "assets/locations/ironwallfort.webp",
   "millbrookfarm": "assets/locations/millbrookfarm.webp",
   "standingstones": "assets/locations/standingstones.webp",
-  "travelerscamp": "assets/locations/travelerscamp.webp"
+  "travelerscamp": "assets/locations/travelerscamp.webp",
+  "fractionglade": "assets/locations/fractionglade.webp",
+  "mossyhollow": "assets/locations/mossyhollow.webp",
+  "storygrove": "assets/locations/storygrove.webp",
+  "rhythmclearing": "assets/locations/rhythmclearing.webp"
 };
 const NPC_SPRITES = {
   "apothecary01": "assets/npcs/apothecary01.webp",
@@ -199,10 +204,56 @@ const REGIONS = {
       { key:"stonepeakpass", name:"Stonepeak Pass",  subject:"math",    cx:40.9, cy:81.3, image:"stonepeakpass" }
     ]
   },
-  verdantforest: { label:"Verdant Forest", term:2, image:null, unlocked:false, locations:[] },
+  verdantforest: {
+    label: "Verdant Forest", term: 2, image: "verdantforest", unlocked: true,
+    locations: [
+      { key:"fractionglade",  name:"Fraction Glade",       subject:"math2",    cx:24.7, cy:31.3, image:"fractionglade" },
+      { key:"mossyhollow",    name:"Mossy Hollow",         subject:"science2", cx:71.9, cy:28.3, image:"mossyhollow" },
+      { key:"storygrove",     name:"Storyteller's Grove",  subject:"english2", cx:28.0, cy:69.8, image:"storygrove" },
+      { key:"rhythmclearing", name:"Rhythm Clearing",      subject:"mapeh2",   cx:72.1, cy:69.8, image:"rhythmclearing" }
+    ]
+  },
   embermountain: { label:"Ember Mountain", term:3, image:null, unlocked:false, locations:[] }
 };
 const LOCATION_NPC_SPOTS = {
+  fractionglade: [
+    {x:16, y:38, sprite:"villagebaker01", size:7.5},
+    {x:50, y:38, sprite:"miller01", size:7.5},
+    {x:84, y:38, sprite:"shepherd01", size:7.5},
+    {x:19, y:58, sprite:"wheatfarmer01", size:7.5},
+    {x:87, y:58, sprite:"orchardkeeper01", size:7.5},
+    {x:16, y:78, sprite:"forester01", size:7.5},
+    {x:84, y:78, sprite:"stablehand01", size:7.5}
+  ],
+  mossyhollow: [
+    {x:16, y:38, sprite:"farmersdaughter01", size:7.5},
+    {x:38.7, y:38, sprite:"huntertrapper01", size:7.5},
+    {x:61.3, y:38, sprite:"woodlandranger01", size:7.5},
+    {x:84, y:38, sprite:"blacksmith01", size:7.5},
+    {x:19, y:58, sprite:"mountainguard01", size:7.5},
+    {x:53, y:58, sprite:"plainsranger01", size:7.5},
+    {x:87, y:58, sprite:"forgeworker01", size:7.5},
+    {x:16, y:78, sprite:"villageelder01", size:7.5},
+    {x:50, y:78, sprite:"travelingbard", size:7.5},
+    {x:84, y:78, sprite:"fireshrinekeeper01", size:7.5}
+  ],
+  storygrove: [
+    {x:16, y:38, sprite:"villageelder01", size:7.5},
+    {x:50, y:38, sprite:"elventrader01", size:7.5},
+    {x:84, y:38, sprite:"travelingmerchant01", size:7.5},
+    {x:19, y:58, sprite:"tavernkeeper01", size:7.5},
+    {x:53, y:58, sprite:"youngadventurer", size:7.5},
+    {x:87, y:58, sprite:"caravanguard01", size:7.5},
+    {x:16, y:78, sprite:"grovekeeper01", size:7.5},
+    {x:50, y:78, sprite:"apothecary01", size:7.5},
+    {x:84, y:78, sprite:"miner01", size:7.5}
+  ],
+  rhythmclearing: [
+    {x:16, y:44, sprite:"travelingbard", size:7.5},
+    {x:84, y:44, sprite:"mountainguard01", size:7.5},
+    {x:19, y:72, sprite:"youngadventurer", size:7.5},
+    {x:87, y:72, sprite:"villagebaker01", size:7.5}
+  ],
   watcherspeak: [
     {x:22.1, y:58.1, sprite:"fisherman01", size:7.5},
     {x:94.8, y:48.2, sprite:"forestherbalist01", size:7.5},
