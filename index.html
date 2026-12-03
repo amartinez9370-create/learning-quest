@@ -344,12 +344,23 @@
   .term-tabs-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
   .term-tabs{ display:flex; gap:8px; justify-content:flex-start; flex-wrap:wrap; }
   .term-tab{
-    font-family:'Baloo 2',cursive; font-size:12px; padding:8px 14px; border-radius:8px; cursor:pointer;
-    background:var(--panel); border:2px solid var(--panel-light); color:var(--text-dim);
-    display:flex; align-items:center; gap:6px;
+    --a:#8a6a22; --b:#5e4514; --c:#3f2d0c; --rim:#b99534; --deep:#2a1d06; --ink:#f6e3a0; --glow:255,205,80;
+    position:relative; display:flex; align-items:center; gap:6px; cursor:pointer; padding:9px 18px;
+    font-family:'Cinzel Decorative','Baloo 2',cursive; font-weight:700; font-size:12px; letter-spacing:1px; text-transform:uppercase;
+    color:var(--ink); background:linear-gradient(180deg,var(--a),var(--b) 55%,var(--c)); border:2px solid var(--rim); border-radius:6px;
+    box-shadow:inset 0 0 0 2px var(--deep), inset 0 2px 0 rgba(255,255,255,.18), 0 3px 0 #140a04, 0 6px 10px rgba(0,0,0,.5);
+    text-shadow:0 2px 0 var(--deep); opacity:.82;
   }
-  .term-tab.active{ background:var(--yellow); color:#0a0916; border-color:var(--yellow); }
-  .term-tab.locked{ opacity:0.5; cursor:not-allowed; }
+  .term-tab::before, .term-tab::after{ content:""; position:absolute; top:50%; width:4px; height:4px; margin-top:-2px; border-radius:50%; background:radial-gradient(#fff3b0,#b9801f); }
+  .term-tab::before{ left:5px; } .term-tab::after{ right:5px; }
+  .term-tab.r-windyplains{ }
+  .term-tab.r-verdantforest{ --a:#2f7048; --b:#1d4d30; --c:#112f1d; --rim:#8fae4a; --deep:#0a2214; --ink:#d8f2bd; --glow:110,235,150; }
+  .term-tab.r-embermountain{ --a:#8a3a22; --b:#5e2414; --c:#3a140a; --rim:#c8693a; --deep:#240a04; --ink:#ffd2b0; --glow:255,120,60; }
+  .term-tab.active{ opacity:1; color:#fffbe6; border-color:#fff0a8;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--a) 55%,#fff3b0),color-mix(in srgb,var(--b) 70%,#d9a93c) 55%,var(--c));
+    box-shadow:inset 0 0 0 2px var(--deep), inset 0 2px 0 rgba(255,255,255,.4), 0 3px 0 #140a04, 0 0 18px rgba(var(--glow),.65), 0 6px 10px rgba(0,0,0,.5); }
+  .term-tab:active{ transform:translateY(2px); }
+  .term-tab.locked{ filter:grayscale(.9) brightness(.62); opacity:.9; cursor:not-allowed; }
   .grand-total-stars{
     font-family:'Baloo 2',cursive; font-size:13px; color:var(--yellow); white-space:nowrap;
     background:var(--panel); border:2px solid var(--panel-light); border-radius:8px; padding:7px 14px;
@@ -735,6 +746,39 @@
     </div>
   </div>
 </div>
+<!-- Overlays live outside #app: inside the scaled container (fullscreen) a transformed ancestor would misplace position:fixed elements. -->
+  <!-- LEADERBOARD MODAL -->
+<div class="lb-overlay" id="lbOverlay" onclick="if(event.target===this)closeLeaderboard()">
+  <div class="lb-modal" role="dialog" aria-label="Leaderboard">
+    <div class="lb-modal-head"><h2>🏆 Leaderboard</h2><button class="lb-close" onclick="closeLeaderboard()" aria-label="Close">✕</button></div>
+    <div id="leaderboardBody"></div>
+  </div>
+</div>
+
+<!-- CHARACTER SELECT MODAL -->
+<div class="charselect-overlay" id="charSelectOverlay">
+  <div class="charselect-card">
+    <h2 class="charselect-title" id="charSelectTitle">✨ Choose Your Healer ✨</h2>
+    <div class="charselect-signin-row" id="charSelectSignInRow">
+      <button class="signin-google-btn" id="signInBtn" onclick="handleSignInClick()">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.4 29.3 35 24 35c-6.1 0-11-4.9-11-11s4.9-11 11-11c2.8 0 5.3 1 7.3 2.7l6-6C33.7 6.5 29.1 4.5 24 4.5 12.7 4.5 3.5 13.7 3.5 25S12.7 45.5 24 45.5 44.5 36.3 44.5 25c0-1.5-.2-3-.5-4.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 16 18.9 13 24 13c2.8 0 5.3 1 7.3 2.7l6-6C33.7 6.5 29.1 4.5 24 4.5c-7.7 0-14.3 4.4-17.7 10.2z"/><path fill="#4CAF50" d="M24 45.5c5 0 9.6-1.9 13-5.1l-6-4.9c-2 1.4-4.5 2.2-7 2.2-5.3 0-9.7-3.6-11.3-8.4l-6.6 5.1C9.6 41 16.3 45.5 24 45.5z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.2-4.3 5.6l6 4.9c-.4.4 6.5-4.8 6.5-14.5 0-1.5-.2-3-.5-4.5z"/></svg>
+        <span id="signInBtnText">Sign in with Google</span>
+      </button>
+      <div class="signin-status" id="signInStatus"></div>
+      <div class="signin-divider"><span>or play without an account</span></div>
+    </div>
+    <div class="charselect-options" id="charOptionsWrap"></div>
+    <div class="charselect-name-row">
+      <label for="playerNameInput">Your Name</label>
+      <input type="text" id="playerNameInput" maxlength="18" placeholder="Enter your name..." autocomplete="off"/>
+    </div>
+    <div class="charselect-btn-row">
+      <button class="pixel-btn" id="charSelectConfirmBtn" onclick="confirmCharacterSelect()">BEGIN ADVENTURE ▶</button>
+      <button class="poke-leave-btn" id="charSelectCancelBtn" onclick="closeCharacterSelect()" style="display:none;">CANCEL</button>
+    </div>
+  </div>
+</div>
+
 <div class="wrap" id="app">
 <button class="mute-btn" id="muteBtn" onclick="toggleSfx()" title="Toggle sound effects">🔊</button>
 <button class="mute-btn music" id="musicBtn" onclick="toggleMusic()" title="Toggle music">🎵</button>
@@ -762,38 +806,6 @@
     </div>
     <div class="region-wrap">
       <div class="region-img-box" id="regionImgBox"></div>
-    </div>
-  </div>
-
-  <!-- LEADERBOARD MODAL -->
-  <div class="lb-overlay" id="lbOverlay" onclick="if(event.target===this)closeLeaderboard()">
-    <div class="lb-modal" role="dialog" aria-label="Leaderboard">
-      <div class="lb-modal-head"><h2>🏆 Leaderboard</h2><button class="lb-close" onclick="closeLeaderboard()" aria-label="Close">✕</button></div>
-      <div id="leaderboardBody"></div>
-    </div>
-  </div>
-
-  <!-- CHARACTER SELECT MODAL -->
-  <div class="charselect-overlay" id="charSelectOverlay">
-    <div class="charselect-card">
-      <h2 class="charselect-title" id="charSelectTitle">✨ Choose Your Healer ✨</h2>
-      <div class="charselect-signin-row" id="charSelectSignInRow">
-        <button class="signin-google-btn" id="signInBtn" onclick="handleSignInClick()">
-          <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.4 29.3 35 24 35c-6.1 0-11-4.9-11-11s4.9-11 11-11c2.8 0 5.3 1 7.3 2.7l6-6C33.7 6.5 29.1 4.5 24 4.5 12.7 4.5 3.5 13.7 3.5 25S12.7 45.5 24 45.5 44.5 36.3 44.5 25c0-1.5-.2-3-.5-4.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 16 18.9 13 24 13c2.8 0 5.3 1 7.3 2.7l6-6C33.7 6.5 29.1 4.5 24 4.5c-7.7 0-14.3 4.4-17.7 10.2z"/><path fill="#4CAF50" d="M24 45.5c5 0 9.6-1.9 13-5.1l-6-4.9c-2 1.4-4.5 2.2-7 2.2-5.3 0-9.7-3.6-11.3-8.4l-6.6 5.1C9.6 41 16.3 45.5 24 45.5z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.2-4.3 5.6l6 4.9c-.4.4 6.5-4.8 6.5-14.5 0-1.5-.2-3-.5-4.5z"/></svg>
-          <span id="signInBtnText">Sign in with Google</span>
-        </button>
-        <div class="signin-status" id="signInStatus"></div>
-        <div class="signin-divider"><span>or play without an account</span></div>
-      </div>
-      <div class="charselect-options" id="charOptionsWrap"></div>
-      <div class="charselect-name-row">
-        <label for="playerNameInput">Your Name</label>
-        <input type="text" id="playerNameInput" maxlength="18" placeholder="Enter your name..." autocomplete="off"/>
-      </div>
-      <div class="charselect-btn-row">
-        <button class="pixel-btn" id="charSelectConfirmBtn" onclick="confirmCharacterSelect()">BEGIN ADVENTURE ▶</button>
-        <button class="poke-leave-btn" id="charSelectCancelBtn" onclick="closeCharacterSelect()" style="display:none;">CANCEL</button>
-      </div>
     </div>
   </div>
 
@@ -5263,7 +5275,9 @@ async function handleSignInClick(){
   }
   if(btn) btn.disabled = true;
   if(status){ status.textContent = "Opening Google sign-in..."; status.className = 'signin-status'; }
+  const wasFullscreen = isDocFullscreen();
   const result = await window.LQFirebase.signIn();
+  if(wasFullscreen && !isDocFullscreen()) restoreFullscreenOnNextTap(); // the sign-in popup drops fullscreen
   if(btn) btn.disabled = false;
   if(!result.ok){
     if(status){ status.textContent = "Sign-in didn't complete. You can still play without an account."; status.className = 'signin-status error'; }
@@ -5828,6 +5842,20 @@ function updateFullscreenBtnIcon(){
   // the viewport, so measuring immediately can read the OLD window size.
   requestAnimationFrame(()=> requestAnimationFrame(applyImmersiveScale));
 }
+/* Opening the Google sign-in popup makes the browser leave fullscreen, and a script can't re-enter
+   it without a fresh tap. So the first tap after sign-in quietly puts the page back in fullscreen. */
+function restoreFullscreenOnNextTap(){
+  const go = ()=>{
+    document.removeEventListener('pointerdown', go, true);
+    document.removeEventListener('keydown', go, true);
+    if(isDocFullscreen()) return;
+    const root = document.documentElement;
+    const req = root.requestFullscreen || root.webkitRequestFullscreen;
+    if(req){ try{ const r = req.call(root); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
+  };
+  document.addEventListener('pointerdown', go, true);
+  document.addEventListener('keydown', go, true);
+}
 function toggleFullscreen(){
   const app = document.getElementById('app');
   // Fullscreen the whole page (not just #app) so the title screen, leaderboard and other
@@ -5959,8 +5987,9 @@ function renderRegionTabs(){
   const tabs = document.getElementById('termTabs');
   tabs.innerHTML = Object.keys(REGIONS).map(rk=>{
     const r = REGIONS[rk];
-    const cls = 'term-tab' + (rk===currentRegionKey?' active':'') + (!r.unlocked?' locked':'');
-    return `<div class="${cls}" onclick="${r.unlocked?`selectRegion('${rk}')`:''}">${r.label}${r.unlocked?'':' 🔒'}</div>`;
+    const cls = 'term-tab r-' + rk + (rk===currentRegionKey?' active':'') + (!r.unlocked?' locked':'');
+    const icon = ({windyplains:'🌾', verdantforest:'🌲', embermountain:'🌋'})[rk] || '';
+    return `<div class="${cls}" onclick="${r.unlocked?`selectRegion('${rk}')`:''}">${icon} ${r.label}${r.unlocked?'':' 🔒'}</div>`;
   }).join('');
   const totalEl = document.getElementById('grandTotalStars');
   if(totalEl) totalEl.textContent = `⭐ ${totalStarsAllRegions()} total`;
