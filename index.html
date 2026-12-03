@@ -229,6 +229,41 @@
   .charselect-btn-row .pixel-btn{ flex:1; }
   .charselect-btn-row .poke-leave-btn{ flex:0 0 110px; }
 
+
+  /* ---------- TITLE SCREEN ---------- */
+  .title-overlay{
+    display:none; position:fixed; inset:0; z-index:150; overflow:hidden;
+    flex-direction:column; align-items:center; justify-content:space-between;
+    padding:6vh 16px 5vh; text-align:center; color:#fff;
+    background:url('assets/title/titlescreen.webp?v=1') center/cover no-repeat,
+      linear-gradient(180deg,#27406b 0%,#6a5aa8 38%,#e59a5b 62%,#2f6b3a 63%,#17331f 100%);
+  }
+  .title-overlay.show{ display:flex; animation:titlefade .5s ease both; }
+  @keyframes titlefade{ from{opacity:0} to{opacity:1} }
+  .title-overlay::after{ content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(180deg,rgba(0,0,0,0.18) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 55%,rgba(8,12,10,0.62) 100%); }
+  .title-logo,.title-menu{ position:relative; z-index:1; }
+  .title-logo h1{
+    font-family:'Baloo 2',cursive; font-weight:800; font-size:clamp(34px,8vw,84px); line-height:1;
+    letter-spacing:3px; color:#ffe27a; text-transform:uppercase;
+    text-shadow:0 4px 0 #8a4b12, 0 8px 0 #4a2608, 0 12px 24px rgba(0,0,0,0.55);
+  }
+  .title-logo p{ margin:10px 0 0; font-family:'Baloo 2',cursive; font-weight:700;
+    font-size:clamp(12px,2.4vw,20px); letter-spacing:2px; text-shadow:0 2px 6px rgba(0,0,0,0.7); }
+  .title-menu{ display:flex; flex-direction:column; align-items:stretch; gap:10px; width:min(320px,86vw); }
+  .title-welcome{ min-height:20px; font-weight:800; font-size:14px; text-shadow:0 2px 6px rgba(0,0,0,0.8); margin-bottom:2px; }
+  .title-menu .pixel-btn{ width:100%; border:2px solid rgba(255,255,255,0.35); border-radius:10px; }
+  .title-menu .pixel-btn.primary{ font-size:21px; padding:16px 20px; animation:titlepulse 2s ease-in-out infinite; }
+  @keyframes titlepulse{ 50%{ transform:scale(1.03); } }
+  .title-toggles{ display:flex; gap:10px; }
+  .title-toggles button{
+    flex:1; font-family:'Baloo 2',cursive; font-weight:700; font-size:14px; padding:10px 6px; cursor:pointer;
+    color:#f4f4f8; background:rgba(20,18,40,0.72); border:2px solid rgba(255,255,255,0.3); border-radius:10px;
+  }
+  .title-toggles button.off{ opacity:0.55; text-decoration:line-through; }
+  .title-ver{ font-size:11px; opacity:0.7; text-shadow:0 1px 3px #000; }
+  @media (prefers-reduced-motion:reduce){ .title-menu .pixel-btn.primary,.title-overlay.show{ animation:none; } }
+
   /* ---------- LEADERBOARD ---------- */
   .leaderboard-wrap{ max-width:640px; margin:0 auto; }
   .leaderboard-card{
@@ -624,6 +659,19 @@
 </style>
 </head>
 <body>
+<div class="title-overlay" id="titleOverlay">
+  <div class="title-logo"><h1>Learning<br>Quest</h1><p>GRADE 4 · MATATAG ADVENTURE</p></div>
+  <div class="title-menu">
+    <div class="title-welcome" id="titleWelcome"></div>
+    <button class="pixel-btn primary" id="titleStartBtn" onclick="titleStart()">▶ CONTINUE</button>
+    <button class="pixel-btn blue" id="titleProfileBtn" onclick="titleProfile()">✏️ PROFILE / SIGN IN</button>
+    <button class="pixel-btn yellow" onclick="titleLeaderboard()">🏆 LEADERBOARD</button>
+    <div class="title-toggles">
+      <button id="titleMusicBtn" onclick="toggleMusic()">🎵 MUSIC: ON</button>
+      <button id="titleSfxBtn" onclick="toggleSfx()">🔊 SFX: ON</button>
+    </div>
+  </div>
+</div>
 <div class="wrap" id="app">
 <button class="mute-btn" id="muteBtn" onclick="toggleMute()" title="Toggle sound">🔊</button>
 <button class="fullscreen-btn" id="fullscreenBtn" onclick="toggleFullscreen()" title="Toggle fullscreen">⛶</button>
@@ -750,17 +798,36 @@ try{
 function saveAudioMuted(){
   try{ localStorage.setItem('lqh_audio_muted', audioMuted ? '1' : '0'); }catch(e){ /* silent fail */ }
 }
+let musicMuted = false;
+try{ musicMuted = localStorage.getItem('lqh_music_muted') === '1'; }catch(e){}
 function updateMuteBtnIcon(){
+  const both = audioMuted && musicMuted;
   const btn = document.getElementById('muteBtn');
-  if(!btn) return;
-  btn.textContent = audioMuted ? '🔇' : '🔊';
-  btn.title = audioMuted ? 'Unmute sound' : 'Mute sound';
+  if(btn){ btn.textContent = both ? '🔇' : '🔊'; btn.title = both ? 'Unmute sound' : 'Mute sound'; }
+  const m = document.getElementById('titleMusicBtn'), f = document.getElementById('titleSfxBtn');
+  if(m){ m.textContent = '🎵 MUSIC: ' + (musicMuted?'OFF':'ON'); m.classList.toggle('off', musicMuted); }
+  if(f){ f.textContent = (audioMuted?'🔇':'🔊') + ' SFX: ' + (audioMuted?'OFF':'ON'); f.classList.toggle('off', audioMuted); }
 }
-function toggleMute(){
-  audioMuted = !audioMuted;
-  saveAudioMuted();
-  updateMuteBtnIcon();
-  if(!audioMuted) beep(880, 0.07); // quick confirmation blip when unmuting
+function saveMusicMuted(){ try{ localStorage.setItem('lqh_music_muted', musicMuted ? '1' : '0'); }catch(e){} }
+function toggleMute(){ // the corner button mutes or unmutes everything
+  const mute = !(audioMuted && musicMuted);
+  audioMuted = mute; musicMuted = mute;
+  saveAudioMuted(); saveMusicMuted(); updateMuteBtnIcon(); applyBgm();
+  if(!audioMuted) beep(880, 0.07);
+}
+function toggleSfx(){ audioMuted = !audioMuted; saveAudioMuted(); updateMuteBtnIcon(); if(!audioMuted) beep(880, 0.07); }
+function toggleMusic(){ musicMuted = !musicMuted; saveMusicMuted(); updateMuteBtnIcon(); applyBgm(); if(!musicMuted) sfxSelect(); }
+/* Background music. Add files here later, e.g. BGM_TRACKS.title = 'assets/audio/title.mp3'.
+   A track starts after the first tap (browsers block autoplay), loops, and obeys the music toggle. */
+const BGM_TRACKS = { title:null, world:null, battle:null };
+let bgmKey = 'title', bgmEl = null, bgmCur = null;
+function setBgm(key){ bgmKey = key; applyBgm(); }
+function applyBgm(){
+  const src = BGM_TRACKS[bgmKey];
+  if(musicMuted || !src){ if(bgmEl) bgmEl.pause(); return; }
+  if(!bgmEl){ bgmEl = new Audio(); bgmEl.loop = true; bgmEl.volume = 0.4; }
+  if(bgmCur !== src){ bgmEl.src = src; bgmCur = src; }
+  bgmEl.play().catch(()=>{});
 }
 function beep(freq, dur=0.09, type='square', vol=0.05){
   if(audioMuted) return;
@@ -4391,6 +4458,7 @@ function showScreen(id){
   document.getElementById(id).classList.add('active');
   window.scrollTo(0,0);
   saveView(id);
+  setBgm(id==='screen-pokebattle' ? 'battle' : 'world');
 }
 // Remember which map the player is on so a browser refresh returns to it instead of the
 // default region. Battles and the leaderboard are not remembered (the last map stays saved).
@@ -5922,7 +5990,40 @@ if(savedView && savedView.loc && savedView.screen!=='screen-region'){
 }
 updateSignInUI();
 updateMuteBtnIcon();
-if(!hadSavedProfile){ openCharacterSelect(); }
+
+/* ---------- TITLE SCREEN ----------
+   Shown on a cold start only: no saved profile, or the player was last active more than
+   TITLE_IDLE_MS ago (or never recorded). Reloads within that window, mid-session returns and
+   in-app navigation never show it, so a refresh doesn't interrupt a child studying. */
+const TITLE_IDLE_MS = 60*60*1000;
+let lastActiveBefore = 0;
+try{ lastActiveBefore = parseInt(localStorage.getItem('lqh_last_active')||'0',10) || 0; }catch(e){}
+function stampActive(){ try{ localStorage.setItem('lqh_last_active', String(Date.now())); }catch(e){} }
+let lastStampTap = 0;
+document.addEventListener('pointerdown', ()=>{ const n=Date.now(); if(n-lastStampTap>15000){ lastStampTap=n; stampActive(); } }, true);
+document.addEventListener('visibilitychange', stampActive);
+window.addEventListener('pagehide', stampActive);
+setInterval(()=>{ if(!document.hidden) stampActive(); }, 20000);
+
+function showTitle(){
+  const hasProfile = !!playerName;
+  document.getElementById('titleWelcome').textContent = hasProfile ? ('Welcome back, ' + playerName + '!') : 'A new adventure awaits!';
+  document.getElementById('titleStartBtn').textContent = hasProfile ? '▶ CONTINUE' : '▶ START ADVENTURE';
+  document.getElementById('titleProfileBtn').style.display = hasProfile ? '' : 'none';
+  document.getElementById('titleOverlay').classList.add('show');
+  setBgm('title');
+}
+function hideTitle(){ document.getElementById('titleOverlay').classList.remove('show'); stampActive(); }
+function titleStart(){
+  sfxSelect(); hideTitle(); setBgm('world');
+  if(!playerName) openCharacterSelect();
+}
+function titleProfile(){ sfxSelect(); hideTitle(); openCharacterSelect(); }
+function titleLeaderboard(){ sfxSelect(); hideTitle(); setBgm('world'); openLeaderboard(); }
+
+if(!hadSavedProfile || !lastActiveBefore || (Date.now() - lastActiveBefore) > TITLE_IDLE_MS){ showTitle(); }
+else { stampActive(); }
+
 </script>
 </body>
 </html>
