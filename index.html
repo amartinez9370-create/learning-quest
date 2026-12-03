@@ -47,6 +47,14 @@
   .topbar .crumb{ cursor:pointer; color:var(--blue); }
   .topbar .crumb:hover{ color:var(--yellow); }
   .nav-btns{ display:flex; gap:8px; }
+  .lm-bar{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:10px; margin-bottom:14px; min-height:40px; }
+  .lm-bar .nav-btn{ justify-self:start; white-space:nowrap; }
+  .lm-bar .lm-title{ justify-self:center; text-align:center; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    font-family:'Baloo 2',cursive; font-weight:800; font-size:clamp(13px,2.4vw,19px); color:var(--text); }
+  .lm-bar .lm-counts{ justify-self:end; display:flex; gap:10px; white-space:nowrap; font-family:'Baloo 2',cursive; font-weight:700; font-size:clamp(11px,1.9vw,14px); color:var(--text-dim); }
+  .lm-bar .lm-counts b{ color:var(--yellow); }
+  @media (max-width:1200px){ .lm-bar{ padding-right:52px; } }
+  @media (max-width:520px){ .lm-bar{ grid-template-columns:auto minmax(0,1fr) auto; gap:6px; } .lm-bar .nav-btn{ padding:8px 10px; font-size:15px; } .lm-bar .nav-btn .lbl{ display:none; } .lm-bar .lm-counts{ flex-direction:column; gap:0; line-height:1.15; text-align:right; } }
   .nav-btn{ font-family:'Baloo 2',cursive; font-weight:700; font-size:13px; line-height:1; padding:8px 12px; min-height:36px; cursor:pointer;
     color:#f4f4f8; background:rgba(28,111,150,0.85); border:2px solid rgba(255,255,255,0.28); border-radius:9px; }
   .nav-btn:active{ transform:translateY(1px) scale(0.97); }
@@ -778,11 +786,10 @@
 
   <!-- RENDERED LOCAL MAP -->
   <div class="screen" id="screen-localmap">
-    <div class="topbar"><span class="nav-btns"><button class="nav-btn" onclick="goToRegionMap()">🗺️ REGION MAP</button><button class="nav-btn" onclick="goHome()" title="Title screen">🏠</button></span></div>
-    <div class="hud">
-      <span>QUESTS: <b id="localHudQuests">0</b>/<span id="localHudTotal">0</span></span>
-      <span class="hud-location-title" id="localHudLocationTitle"></span>
-      <span>⭐ STARS: <b id="localHudStars">0</b>/<span id="localHudMaxStars">0</span></span>
+    <div class="lm-bar">
+      <button class="nav-btn" onclick="goToRegionMap()" title="Region map" aria-label="Region map">🗺️<span class="lbl"> REGION MAP</span></button>
+      <span class="lm-title hud-location-title" id="localHudLocationTitle"></span>
+      <span class="lm-counts"><span>QUESTS <b id="localHudQuests">0</b>/<span id="localHudTotal">0</span></span><span>⭐ <b id="localHudStars">0</b>/<span id="localHudMaxStars">0</span></span></span>
     </div>
     <div class="localmap-wrap">
       <div class="localmap-img-box" id="localMapImgBox"></div>
@@ -4496,7 +4503,7 @@ function fitMapsToScreen(){
   // Map-only resize when the map must shrink; when the window is big enough the whole page column
   // (.wrap, capped at 1100px by default) is widened so the map can grow to use the free height.
   app.style.maxWidth = '';
-  const screens = [['screen-region','.region-wrap',[]],['screen-localmap','.localmap-wrap',['.hud']]];
+  const screens = [['screen-region','.region-wrap',[]],['screen-localmap','.localmap-wrap',['.lm-bar']]];
   screens.forEach(([id,sel,extras])=>{
     const scr = document.getElementById(id), map = scr && scr.querySelector(sel);
     if(!map) return;
@@ -4522,7 +4529,7 @@ let fitQueued = false;
 function queueFit(){ if(fitQueued) return; fitQueued = true; requestAnimationFrame(()=>{ fitQueued = false; fitMapsToScreen(); }); }
 window.addEventListener('resize', queueFit);
 window.addEventListener('orientationchange', ()=>setTimeout(queueFit,250));
-document.addEventListener('DOMContentLoaded', ()=>{ if(window.ResizeObserver){ new ResizeObserver(queueFit).observe(document.querySelector('#screen-region .region-bar')); const h=document.querySelector('#screen-localmap .hud'); if(h) new ResizeObserver(queueFit).observe(h); } queueFit(); });
+document.addEventListener('DOMContentLoaded', ()=>{ if(window.ResizeObserver){ new ResizeObserver(queueFit).observe(document.querySelector('#screen-region .region-bar')); const h=document.querySelector('#screen-localmap .lm-bar'); if(h) new ResizeObserver(queueFit).observe(h); } queueFit(); });
 
 function showScreen(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
