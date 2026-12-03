@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Learning Quest</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Cinzel+Decorative:wght@700;900&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
 <script type="module" src="firebase-init.js"></script>
 <style>
   :root{
@@ -249,12 +249,15 @@
     background:linear-gradient(180deg,rgba(0,0,0,0.18) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 55%,rgba(8,12,10,0.62) 100%); }
   .title-logo,.title-menu{ position:relative; z-index:1; }
   .title-logo h1{
-    font-family:'Baloo 2',cursive; font-weight:800; font-size:clamp(34px,8vw,84px); line-height:1;
-    letter-spacing:3px; color:#ffe27a; text-transform:uppercase;
-    text-shadow:0 4px 0 #8a4b12, 0 8px 0 #4a2608, 0 12px 24px rgba(0,0,0,0.55);
+    font-family:'Cinzel Decorative','Baloo 2',cursive; font-weight:900; font-size:clamp(34px,7.2vw,78px); line-height:1;
+    letter-spacing:clamp(1px,.4vw,4px); text-transform:uppercase; margin:0;
+    background:linear-gradient(180deg,#fff7c9 0%,#ffd75a 40%,#c9871d 62%,#ffe58a 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-stroke:clamp(1px,.25vw,2px) #4a2608;
+    filter:drop-shadow(0 4px 0 #2e1604) drop-shadow(0 0 18px rgba(255,190,60,.55)) drop-shadow(0 10px 18px rgba(0,0,0,.6));
   }
-  .title-logo p{ margin:10px 0 0; font-family:'Baloo 2',cursive; font-weight:700;
-    font-size:clamp(12px,2.4vw,20px); letter-spacing:2px; text-shadow:0 2px 6px rgba(0,0,0,0.7); }
+  .title-logo p{ margin:14px 0 0; font-family:'Cinzel Decorative','Baloo 2',cursive; font-weight:700;
+    font-size:clamp(11px,2.1vw,20px); letter-spacing:clamp(2px,.5vw,6px); color:#fff0c0; text-shadow:0 2px 4px #000, 0 0 8px rgba(0,0,0,.9);
+    display:inline-block; padding:5px 18px; border-radius:999px; background:rgba(34,16,4,.55); border:1px solid rgba(255,215,120,.45); }
   .title-menu{ display:flex; flex-direction:column; align-items:stretch; gap:10px; width:min(320px,86vw); }
   .title-welcome{ min-height:20px; font-weight:800; font-size:14px; text-shadow:0 2px 6px rgba(0,0,0,0.8); margin-bottom:2px; }
   .title-menu .pixel-btn{ width:100%; border:2px solid rgba(255,255,255,0.35); border-radius:10px; }
@@ -665,7 +668,7 @@
 </head>
 <body>
 <div class="title-overlay" id="titleOverlay">
-  <div class="title-logo"><h1>Learning<br>Quest</h1><p>GRADE 4 · MATATAG ADVENTURE</p></div>
+  <div class="title-logo"><h1>Learning Quest</h1><p>❖ &nbsp;GRADE 4 · MATATAG ADVENTURE&nbsp; ❖</p></div>
   <div class="title-menu">
     <div class="title-welcome" id="titleWelcome"></div>
     <button class="pixel-btn primary" id="titleStartBtn" onclick="titleStart()">▶ CONTINUE</button>
