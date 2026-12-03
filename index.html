@@ -3569,6 +3569,26 @@ function showScreen(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   window.scrollTo(0,0);
+  saveView(id);
+}
+// Remember which map the player is on so a browser refresh returns to it instead of the
+// default region. Battles and the leaderboard are not remembered (the last map stays saved).
+let lastPickedLoc = null;
+function saveView(screenId){
+  if(screenId!=='screen-region' && screenId!=='screen-localmap' && screenId!=='screen-overworld') return;
+  try{
+    localStorage.setItem('lqh_view', JSON.stringify({
+      screen: screenId, region: currentRegionKey,
+      loc: screenId==='screen-region' ? null : lastPickedLoc
+    }));
+  }catch(e){}
+}
+function loadSavedView(){
+  try{
+    const v = JSON.parse(localStorage.getItem('lqh_view')||'null');
+    if(!v || !REGIONS[v.region] || !REGIONS[v.region].unlocked) return null;
+    return v;
+  }catch(e){ return null; }
 }
 
 /* ============================================================
@@ -3591,6 +3611,7 @@ function renderSubjectGrid(){
 function pickSubject(key){
   sfxSelect();
   currentSubjectKey = key;
+  lastPickedLoc = null;
   initOverworld();
   showScreen('screen-overworld');
 }
@@ -4836,6 +4857,7 @@ if(document.readyState !== 'loading'){
 function goToRegionMap(){
   currentSubjectKey = null;
   currentLocationKey = null;
+  lastPickedLoc = null;
   renderRegionMap();
   showScreen('screen-region');
   if(document.getElementById('app').classList.contains('immersive-mode')){
@@ -4913,6 +4935,7 @@ function selectRegion(rk){
   if(!REGIONS[rk].unlocked) return;
   currentRegionKey = rk;
   renderRegionMap();
+  saveView('screen-region');
 }
 
 function renderRegionMap(){
@@ -4959,6 +4982,7 @@ function pickRegionLocation(locKey){
   const loc = region.locations.find(l=>l.key===locKey);
   if(!loc) return;
   sfxSelect();
+  lastPickedLoc = locKey;
   currentSubjectKey = loc.subject;
   if(loc.image && LOCATION_IMAGES[loc.image] && LOCATION_NPC_SPOTS[loc.image]){
     currentLocationKey = locKey;
@@ -5028,7 +5052,12 @@ function pickLocalMapNpc(topicIdx){
 const hadSavedProfile = loadPlayerProfile();
 loadProgressLocal();
 loadExamProgressLocal();
+const savedView = loadSavedView();
+if(savedView) currentRegionKey = savedView.region;
 goToRegionMap();
+if(savedView && savedView.loc && savedView.screen!=='screen-region'){
+  try{ pickRegionLocation(savedView.loc); }catch(e){ goToRegionMap(); }
+}
 updateSignInUI();
 updateMuteBtnIcon();
 if(!hadSavedProfile){ openCharacterSelect(); }
