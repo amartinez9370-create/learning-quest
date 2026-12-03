@@ -5823,7 +5823,10 @@ function updateFullscreenBtnIcon(){
 }
 function toggleFullscreen(){
   const app = document.getElementById('app');
-  const canRequest = app.requestFullscreen || app.webkitRequestFullscreen;
+  // Fullscreen the whole page (not just #app) so the title screen, leaderboard and other
+  // overlays that live outside #app stay visible in fullscreen.
+  const root = document.documentElement;
+  const canRequest = root.requestFullscreen || root.webkitRequestFullscreen;
 
   if(isDocFullscreen()){
     // Already in real fullscreen -> exit it. syncImmersiveModeWithFullscreen (fired via
@@ -5840,7 +5843,7 @@ function toggleFullscreen(){
     return;
   }
   if(canRequest){
-    const requestFn = app.requestFullscreen ? app.requestFullscreen.bind(app) : app.webkitRequestFullscreen.bind(app);
+    const requestFn = root.requestFullscreen ? root.requestFullscreen.bind(root) : root.webkitRequestFullscreen.bind(root);
     const result = requestFn();
     if(result && result.catch){
       result.catch(()=>{
