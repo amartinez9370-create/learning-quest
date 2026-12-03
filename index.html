@@ -259,16 +259,29 @@
     font-size:clamp(11px,2.1vw,20px); letter-spacing:clamp(2px,.5vw,6px); color:#fff0c0; text-shadow:0 2px 4px #000, 0 0 8px rgba(0,0,0,.9);
     display:inline-block; padding:5px 18px; border-radius:999px; background:rgba(34,16,4,.55); border:1px solid rgba(255,215,120,.45); }
   .title-menu{ display:flex; flex-direction:column; align-items:stretch; gap:10px; width:min(320px,86vw); }
-  .title-welcome{ min-height:20px; font-weight:800; font-size:14px; text-shadow:0 2px 6px rgba(0,0,0,0.8); margin-bottom:2px; }
-  .title-menu .pixel-btn{ width:100%; border:2px solid rgba(255,255,255,0.35); border-radius:10px; }
-  .title-menu .pixel-btn.primary{ font-size:21px; padding:16px 20px; animation:titlepulse 2s ease-in-out infinite; }
-  @keyframes titlepulse{ 50%{ transform:scale(1.03); } }
-  .title-toggles{ display:flex; gap:10px; }
-  .title-toggles button{
-    flex:1; font-family:'Baloo 2',cursive; font-weight:700; font-size:14px; padding:10px 6px; cursor:pointer;
-    color:#f4f4f8; background:rgba(20,18,40,0.72); border:2px solid rgba(255,255,255,0.3); border-radius:10px;
+  .title-welcome{ position:relative; margin:0 -36px 4px; padding:7px 0; min-height:20px;
+    font-family:'Cinzel Decorative','Baloo 2',cursive; font-weight:700; font-size:14px; letter-spacing:1px; color:#fff0c0; text-shadow:0 2px 4px #000;
+    background:linear-gradient(90deg,rgba(10,6,2,0) 0%,rgba(10,6,2,.68) 22%,rgba(10,6,2,.68) 78%,rgba(10,6,2,0) 100%); }
+  .title-menu .pixel-btn, .title-toggles button{
+    position:relative; font-family:'Cinzel Decorative','Baloo 2',cursive; font-weight:700; text-transform:uppercase; letter-spacing:1.5px;
+    color:#ffe9a0; background:linear-gradient(180deg,#6b4423,#4a2c14 55%,#3a2210); border:2px solid #d9a93c; border-radius:6px;
+    box-shadow:inset 0 0 0 2px #2a1608, inset 0 2px 0 rgba(255,230,160,.25), 0 4px 0 #1d0f05, 0 8px 14px rgba(0,0,0,.55);
+    text-shadow:0 2px 0 #1d0f05; width:100%; padding:12px 10px; font-size:15px; cursor:pointer;
   }
-  .title-toggles button.off{ opacity:0.55; text-decoration:line-through; }
+  .title-menu .pixel-btn::before, .title-menu .pixel-btn::after, .title-toggles button::before, .title-toggles button::after{
+    content:""; position:absolute; top:50%; width:6px; height:6px; margin-top:-3px; border-radius:50%; background:radial-gradient(#fff3b0,#b9801f); }
+  .title-menu .pixel-btn::before, .title-toggles button::before{ left:8px; }
+  .title-menu .pixel-btn::after, .title-toggles button::after{ right:8px; }
+  .title-menu .pixel-btn.blue, .title-menu .pixel-btn.yellow{ background:linear-gradient(180deg,#6b4423,#4a2c14 55%,#3a2210); }
+  .title-menu .pixel-btn:active, .title-toggles button:active{ transform:translateY(2px); }
+  .title-menu .pixel-btn.primary{ font-size:19px; padding:15px; color:#fff7d1; border-color:#fff0a8; text-shadow:0 2px 0 #4a2608;
+    background:linear-gradient(180deg,#d9a93c,#a86f14 55%,#7b4c0b);
+    box-shadow:inset 0 0 0 2px #5a3408, inset 0 2px 0 rgba(255,255,255,.4), 0 4px 0 #3a2108, 0 0 18px rgba(255,200,80,.55), 0 8px 14px rgba(0,0,0,.5);
+    animation:titlepulse 2s ease-in-out infinite; }
+  @keyframes titlepulse{ 50%{ transform:scale(1.03); } }
+  .title-toggles{ display:flex; gap:8px; }
+  .title-toggles button{ flex:1; font-size:11px; padding:9px 14px; letter-spacing:1px; }
+  .title-toggles button.off{ opacity:0.6; text-decoration:line-through; }
   .title-ver{ font-size:11px; opacity:0.7; text-shadow:0 1px 3px #000; }
   @media (prefers-reduced-motion:reduce){ .title-menu .pixel-btn.primary,.title-overlay.show{ animation:none; } }
 
@@ -648,6 +661,8 @@
     display:flex; align-items:center; justify-content:center; cursor:pointer;
     box-shadow:0 3px 10px rgba(0,0,0,0.3); backdrop-filter:blur(2px);
   }
+  .mute-btn.music{ top:102px; }
+  .mute-btn.off{ opacity:.55; }
   .mute-btn:active{ transform:translateY(1px) scale(0.96); }
   /* Fullscreen / immersive-mode scaling: rather than relaxing individual containers'
      max-width (which let content overflow vertically on wide landscape screens, since each
@@ -681,7 +696,8 @@
   </div>
 </div>
 <div class="wrap" id="app">
-<button class="mute-btn" id="muteBtn" onclick="toggleMute()" title="Toggle sound">🔊</button>
+<button class="mute-btn" id="muteBtn" onclick="toggleSfx()" title="Toggle sound effects">🔊</button>
+<button class="mute-btn music" id="musicBtn" onclick="toggleMusic()" title="Toggle music">🎵</button>
 <button class="fullscreen-btn" id="fullscreenBtn" onclick="toggleFullscreen()" title="Toggle fullscreen">⛶</button>
 <div id="immersiveScaleInner">
 
@@ -810,20 +826,15 @@ function saveAudioMuted(){
 let musicMuted = false;
 try{ musicMuted = localStorage.getItem('lqh_music_muted') === '1'; }catch(e){}
 function updateMuteBtnIcon(){
-  const both = audioMuted && musicMuted;
   const btn = document.getElementById('muteBtn');
-  if(btn){ btn.textContent = both ? '🔇' : '🔊'; btn.title = both ? 'Unmute sound' : 'Mute sound'; }
+  if(btn){ btn.textContent = audioMuted ? '🔇' : '🔊'; btn.title = audioMuted ? 'Turn sound effects on' : 'Turn sound effects off'; btn.classList.toggle('off', audioMuted); }
+  const mb = document.getElementById('musicBtn');
+  if(mb){ mb.textContent = '🎵'; mb.title = musicMuted ? 'Turn music on' : 'Turn music off'; mb.classList.toggle('off', musicMuted); }
   const m = document.getElementById('titleMusicBtn'), f = document.getElementById('titleSfxBtn');
   if(m){ m.textContent = '🎵 MUSIC: ' + (musicMuted?'OFF':'ON'); m.classList.toggle('off', musicMuted); }
   if(f){ f.textContent = (audioMuted?'🔇':'🔊') + ' SFX: ' + (audioMuted?'OFF':'ON'); f.classList.toggle('off', audioMuted); }
 }
 function saveMusicMuted(){ try{ localStorage.setItem('lqh_music_muted', musicMuted ? '1' : '0'); }catch(e){} }
-function toggleMute(){ // the corner button mutes or unmutes everything
-  const mute = !(audioMuted && musicMuted);
-  audioMuted = mute; musicMuted = mute;
-  saveAudioMuted(); saveMusicMuted(); updateMuteBtnIcon(); applyBgm();
-  if(!audioMuted) beep(880, 0.07);
-}
 function toggleSfx(){ audioMuted = !audioMuted; saveAudioMuted(); updateMuteBtnIcon(); if(!audioMuted) beep(880, 0.07); }
 function toggleMusic(){ musicMuted = !musicMuted; saveMusicMuted(); updateMuteBtnIcon(); applyBgm(); if(!musicMuted) sfxSelect(); }
 /* Background music. Add files here later, e.g. BGM_TRACKS.title = 'assets/audio/title.mp3'.
