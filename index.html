@@ -299,7 +299,13 @@
   .title-toggles button{ flex:1; font-size:11px; padding:9px 14px; letter-spacing:1px; }
   .title-toggles button.off{ opacity:0.6; text-decoration:line-through; }
   .title-ver{ font-size:11px; opacity:0.7; text-shadow:0 1px 3px #000; }
-  @media (prefers-reduced-motion:reduce){ .title-menu .pixel-btn.primary,.title-overlay.show{ animation:none; } }
+  /* Leaving the title for the map: zoom into the valley while fading out. */
+  .title-overlay{ transform-origin:62% 48%; }
+  .title-overlay.leaving{ animation:titleleave .55s cubic-bezier(.5,0,.75,.4) forwards; pointer-events:auto; }
+  .title-overlay.leaving .title-menu{ animation:titlemenuout .22s ease-in forwards; }
+  @keyframes titleleave{ from{ transform:scale(1); opacity:1; } to{ transform:scale(1.45); opacity:0; } }
+  @keyframes titlemenuout{ to{ opacity:0; transform:translateY(14px); } }
+  @media (prefers-reduced-motion:reduce){ .title-menu .pixel-btn.primary,.title-overlay.show{ animation:none; } .title-overlay.leaving{ animation:none; opacity:0; } .title-overlay.leaving .title-menu{ animation:none; } }
 
   /* ---------- LEADERBOARD ---------- */
   .lb-overlay{ display:none; position:fixed; inset:0; z-index:220; background:rgba(6,6,14,0.78); align-items:center; justify-content:center; padding:16px; }
@@ -6110,9 +6116,19 @@ function showTitle(){
 }
 function hideTitle(){ document.getElementById('titleOverlay').classList.remove('show'); try{ sessionStorage.removeItem('lqh_title_open'); }catch(e){} stampActive(); }
 function goHome(){ sfxSelect(); showTitle(); }
+/* Zoom out of the title into the game. A tap while it plays skips straight to the end. */
+function leaveTitle(done){
+  const o = document.getElementById('titleOverlay');
+  if(!o.classList.contains('show') || o.classList.contains('leaving')) return;
+  let finished = false;
+  const fin = ()=>{ if(finished) return; finished = true; o.removeEventListener('pointerdown', fin); o.classList.remove('leaving'); hideTitle(); if(done) done(); };
+  o.classList.add('leaving');
+  o.addEventListener('pointerdown', fin);
+  setTimeout(fin, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 560);
+}
 function titleStart(){
-  sfxSelect(); hideTitle(); setBgm('world');
-  if(!playerName) openCharacterSelect();
+  sfxSelect(); setBgm('world');
+  leaveTitle(()=>{ if(!playerName) openCharacterSelect(); });
 }
 function titleProfile(){ sfxSelect(); openCharacterSelect(); } // opens over the title; the title stays
 function titleAcctLeft(){ sfxSelect(); if(cloudUser) handleSignOutClick(); else handleSignInClick(); } // stays on the title
