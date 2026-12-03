@@ -695,7 +695,10 @@
   <div class="title-menu">
     <div class="title-welcome" id="titleWelcome"></div>
     <button class="pixel-btn primary" id="titleStartBtn" onclick="titleStart()">▶ CONTINUE</button>
-    <button class="pixel-btn blue" id="titleProfileBtn" onclick="titleProfile()">✏️ PROFILE / SIGN IN</button>
+    <div class="title-toggles" id="titleAccountRow">
+      <button id="titleSignInBtn" onclick="titleSignIn()">🔑 SIGN IN</button>
+      <button id="titleProfileBtn" onclick="titleProfile()">✏️ PROFILE</button>
+    </div>
     <button class="pixel-btn yellow" onclick="titleLeaderboard()">🏆 LEADERBOARD</button>
     <div class="title-toggles">
       <button id="titleMusicBtn" onclick="toggleMusic()">🎵 MUSIC: ON</button>
@@ -724,7 +727,7 @@
       <div class="term-tabs" id="termTabs"></div>
       <div class="region-bar-right">
         <div class="grand-total-stars" id="grandTotalStars"></div>
-        <button class="newgame-btn" onclick="goHome()" title="Title screen">🏠 Home</button>
+        <button class="newgame-btn" onclick="openLeaderboard()" title="Leaderboard">🏆 Leaderboard</button>
         <div class="signedin-indicator-wrap" id="signedInIndicatorWrap"></div>
       </div>
     </div>
@@ -5140,7 +5143,7 @@ function updateSignInUI(){
         <div class="signedin-popover" id="signedInPopover">
           <div class="sp-name" id="signedInPopoverName">${cloudUser.displayName || cloudUser.email || 'Google account'}</div>
           <button class="sp-menu-btn" onclick="openCharacterSelect(); toggleSignedInPopover();">✏️ Edit Profile</button>
-          <button class="sp-menu-btn" onclick="openLeaderboard(); toggleSignedInPopover();">🏆 Leaderboard</button>
+          <button class="sp-menu-btn" onclick="goHome(); toggleSignedInPopover();">🏠 Home</button>
           <div class="sp-divider"></div>
           <button class="sp-signout-btn" onclick="handleSignOutClick(); toggleSignedInPopover();">Sign out</button>
         </div>`;
@@ -5151,12 +5154,13 @@ function updateSignInUI(){
         </button>
         <div class="signedin-popover" id="signedInPopover">
           <button class="sp-menu-btn" onclick="openCharacterSelect(); toggleSignedInPopover();">✏️ Edit Profile</button>
-          <button class="sp-menu-btn" onclick="openLeaderboard(); toggleSignedInPopover();">🏆 Leaderboard</button>
+          <button class="sp-menu-btn" onclick="goHome(); toggleSignedInPopover();">🏠 Home</button>
           <button class="sp-menu-btn" onclick="handleSignInClick(); toggleSignedInPopover();">🔑 Sign in with Google</button>
         </div>`;
     }
   }
 
+  if(typeof titleVisible==='function' && titleVisible()) refreshTitle();
   // Keep an open leaderboard modal in step with sign-in changes.
   const lbo = document.getElementById('lbOverlay');
   if(lbo && lbo.classList.contains('show') && lbSignedInShown !== !!cloudUser) openLeaderboard();
@@ -5176,7 +5180,9 @@ document.addEventListener('click', (e)=>{
 
 async function handleSignInClick(){
   const btn = document.getElementById('signInBtn');
-  const status = document.getElementById('signInStatus');
+  // Only use the inline status line when the character-select card is actually on screen;
+  // from the title screen or the account menu it's hidden, so use a visible modal instead.
+  const status = document.getElementById('charSelectOverlay').classList.contains('show') ? document.getElementById('signInStatus') : null;
   if(!firebaseReady){
     if(status){ status.textContent = "Still connecting — try again in a moment."; status.className = 'signin-status error'; }
     else { showSignInFeedback("Still connecting — try again in a moment."); }
@@ -5371,6 +5377,7 @@ function confirmCharacterSelect(){
   savePlayerProfile();
   closeCharacterSelect();
   renderRegionMap();
+  if(titleVisible()) refreshTitle();
 }
 
 function startPokeBattle(npc){
@@ -6032,11 +6039,17 @@ document.addEventListener('visibilitychange', stampActive);
 window.addEventListener('pagehide', stampActive);
 setInterval(()=>{ if(!document.hidden) stampActive(); }, 20000);
 
-function showTitle(){
+function refreshTitle(){
   const hasProfile = !!playerName;
   document.getElementById('titleWelcome').textContent = hasProfile ? ('Welcome back, ' + playerName + '!') : 'A new adventure awaits!';
   document.getElementById('titleStartBtn').textContent = hasProfile ? '▶ CONTINUE' : '▶ START ADVENTURE';
   document.getElementById('titleProfileBtn').style.display = hasProfile ? '' : 'none';
+  document.getElementById('titleSignInBtn').style.display = cloudUser ? 'none' : '';
+  document.getElementById('titleAccountRow').style.display = (hasProfile || !cloudUser) ? '' : 'none';
+}
+function titleVisible(){ return document.getElementById('titleOverlay').classList.contains('show'); }
+function showTitle(){
+  refreshTitle();
   document.getElementById('titleOverlay').classList.add('show');
   setBgm('title');
 }
@@ -6046,7 +6059,8 @@ function titleStart(){
   sfxSelect(); hideTitle(); setBgm('world');
   if(!playerName) openCharacterSelect();
 }
-function titleProfile(){ sfxSelect(); hideTitle(); openCharacterSelect(); }
+function titleProfile(){ sfxSelect(); openCharacterSelect(); } // opens over the title; the title stays
+function titleSignIn(){ sfxSelect(); handleSignInClick(); } // signs in without leaving the title
 function titleLeaderboard(){ sfxSelect(); openLeaderboard(); }
 
 if(!hadSavedProfile || !lastActiveBefore || (Date.now() - lastActiveBefore) > TITLE_IDLE_MS){ showTitle(); }
