@@ -904,7 +904,8 @@ function toggleMusic(){ musicMuted = !musicMuted; saveMusicMuted(); updateMuteBt
 /* Background music. Played through Web Audio so the loop is seamless and the volume ramps work
    on iPhone/iPad too. One track per key: the title screen, then one per region. loopStart/loopEnd
    are seconds; each file has a crossfade baked into its seam, so keep them matched to the file.
-   Nothing is downloaded until the first tap/keypress (browsers block autoplay) or while music is off. */
+   Music starts on load where the browser allows it, otherwise on the first tap/keypress. Nothing is
+   downloaded until playback is allowed, or while music is off. */
 const BGM_TRACKS = {
   title:         { src:'assets/audio/title.mp3?v=1',         loopStart:31.270, loopEnd:134.477 },
   windyplains:   { src:'assets/audio/windyplains.mp3?v=1',   loopStart:44.180, loopEnd:117.873 },
@@ -6268,6 +6269,18 @@ try{ titleWasOpen = sessionStorage.getItem('lqh_title_open') === '1'; }catch(e){
 // A refresh while the title is showing keeps the title (sessionStorage survives reloads of the same tab).
 if(titleWasOpen || !hadSavedProfile || !lastActiveBefore || (Date.now() - lastActiveBefore) > TITLE_IDLE_MS){ showTitle(); }
 else { stampActive(); }
+
+/* Try to start music right away. Some browsers allow it (installed app, or a site the player often
+   uses); where blocked, resume() stays pending and the first tap/keypress starts it instead. */
+function tryAutoplay(){
+  if(musicMuted || document.hidden) return;
+  try{
+    audioCtx().resume().then(()=>{
+      if(!audioUnlocked && actx.state==='running'){ audioUnlocked = true; syncBgm(); }
+    }).catch(()=>{});
+  }catch(e){}
+}
+tryAutoplay();
 
 </script>
 </body>
