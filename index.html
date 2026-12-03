@@ -4493,21 +4493,30 @@ function CP(){ return PROGRESS[currentSubjectKey]; } // current progress array
    viewport. Skipped in fullscreen/immersive mode, which already scales the whole app to fit. */
 function fitMapsToScreen(){
   const app = document.getElementById('app');
-  // Only the map (and the stats bar that sits directly on it) is resized; headers keep their
-  // own full-width layout so a short landscape screen doesn't also collapse the header.
-  [['screen-region','.region-wrap',[]],['screen-localmap','.localmap-wrap',['.hud']]].forEach(([id,sel,extras])=>{
-    const scr = document.getElementById(id);
-    if(!scr) return;
-    const map = scr.querySelector(sel); if(!map) return;
-    const els = [map].concat(extras.map(x=>scr.querySelector(x)).filter(Boolean));
-    els.forEach(e=>{ e.style.maxWidth = ''; });
-    if(app.classList.contains('immersive-mode') || !scr.classList.contains('active')) return;
-    const full = scr.parentElement.clientWidth;
-    const top = map.getBoundingClientRect().top + window.scrollY;
-    const w = Math.max(480, Math.floor((window.innerHeight - top - 44) * 1.5));
-    if(w >= Math.min(full,1100)) return;
-    els.forEach(e=>{ e.style.maxWidth = w + 'px'; e.style.marginLeft = 'auto'; e.style.marginRight = 'auto'; });
+  // Map-only resize when the map must shrink; when the window is big enough the whole page column
+  // (.wrap, capped at 1100px by default) is widened so the map can grow to use the free height.
+  app.style.maxWidth = '';
+  const screens = [['screen-region','.region-wrap',[]],['screen-localmap','.localmap-wrap',['.hud']]];
+  screens.forEach(([id,sel,extras])=>{
+    const scr = document.getElementById(id), map = scr && scr.querySelector(sel);
+    if(!map) return;
+    [map].concat(extras.map(x=>scr.querySelector(x)).filter(Boolean)).forEach(e=>{ e.style.maxWidth=''; e.style.marginLeft=''; e.style.marginRight=''; });
   });
+  if(app.classList.contains('immersive-mode')) return;
+  const active = screens.find(([id])=>document.getElementById(id).classList.contains('active'));
+  if(!active) return;
+  const [id, sel, extras] = active;
+  const scr = document.getElementById(id), map = scr.querySelector(sel);
+  const els = [map].concat(extras.map(x=>scr.querySelector(x)).filter(Boolean));
+  const pad = 40; // .wrap side padding
+  const maxByWidth = document.documentElement.clientWidth - pad - 104; // keep clear of the corner buttons
+  for(let pass=0; pass<2; pass++){ // widening the column can change the header's height, so measure twice
+    const top = map.getBoundingClientRect().top + window.scrollY;
+    const w = Math.max(480, Math.min(maxByWidth, Math.floor((window.innerHeight - top - 44) * 1.5)));
+    if(w > 1100){ app.style.maxWidth = (w + pad) + 'px'; }
+    else { app.style.maxWidth = ''; }
+    els.forEach(e=>{ e.style.maxWidth = w + 'px'; e.style.marginLeft = 'auto'; e.style.marginRight = 'auto'; });
+  }
 }
 let fitQueued = false;
 function queueFit(){ if(fitQueued) return; fitQueued = true; requestAnimationFrame(()=>{ fitQueued = false; fitMapsToScreen(); }); }
