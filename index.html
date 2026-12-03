@@ -124,18 +124,19 @@
   @media (prefers-reduced-motion: reduce){
     .exam-review-badge{ animation:none; }
   }
-  .region-title-banner{ text-align:left; margin-bottom:10px; position:relative; }
-  .region-title-banner .app-logo{
-    font-family:'Baloo 2',cursive; font-weight:700; font-size:clamp(18px,4.4vw,26px); color:var(--yellow);
-    text-shadow:2px 2px 0 #7a1230; letter-spacing:0.5px; display:inline-block;
+  .region-bar{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 12px; margin-bottom:14px; }
+  .region-bar-right{ display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-left:auto; flex-wrap:nowrap; }
+  @media (max-width:1200px){ .region-bar{ padding-right:52px; } }
+  @media (max-width:700px){
+    .region-bar{ flex-direction:column; align-items:stretch; }
+    .region-bar-right{ order:1; margin-left:0; justify-content:flex-end; }
+    .region-bar .term-tabs{ order:2; }
   }
-  .newgame-row{ position:absolute; right:0; top:2px; display:flex; align-items:center; gap:8px; }
   .newgame-btn{
     font-family:'Baloo 2',cursive; font-size:12px; padding:7px 12px; border-radius:8px; cursor:pointer;
     background:var(--panel); border:2px solid var(--panel-light); color:var(--text-dim);
   }
   .newgame-btn:hover{ background:var(--panel-light); color:var(--text); }
-  @media (max-width:480px){ .newgame-row{ position:static; margin-top:8px; justify-content:center; } }
 
   .signedin-indicator-wrap{ position:relative; }
   .signedin-indicator-btn{
@@ -286,11 +287,18 @@
   @media (prefers-reduced-motion:reduce){ .title-menu .pixel-btn.primary,.title-overlay.show{ animation:none; } }
 
   /* ---------- LEADERBOARD ---------- */
-  .leaderboard-wrap{ max-width:640px; margin:0 auto; }
-  .leaderboard-card{
+  .lb-overlay{ display:none; position:fixed; inset:0; z-index:220; background:rgba(6,6,14,0.78); align-items:center; justify-content:center; padding:16px; }
+  .lb-overlay.show{ display:flex; }
+  .lb-modal{
+    width:min(520px,100%); max-height:86vh; overflow-y:auto;
     background:linear-gradient(180deg,var(--panel-light),var(--panel)); border:1px solid var(--border); border-radius:20px;
     box-shadow:0 20px 50px rgba(0,0,0,0.5); padding:clamp(14px,4vw,22px);
   }
+  .lb-modal-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .lb-modal-head h2{ font-size:20px; color:var(--yellow); }
+  .lb-close{ width:34px; height:34px; border-radius:8px; border:2px solid var(--panel-light); background:var(--panel); color:var(--text); font-size:16px; cursor:pointer; }
+  .lb-close:hover{ background:var(--panel-light); }
+  .lb-signin-btn{ margin-top:14px; }
   .lb-row{
     display:flex; align-items:center; gap:12px; padding:12px 10px; border-radius:12px; margin-bottom:6px;
   }
@@ -712,30 +720,24 @@
 
   <!-- REGION MAP -->
   <div class="screen active" id="screen-region">
-    <div class="region-title-banner">
-      <span class="app-logo">⚔️ Learning Quest</span>
-      <div class="newgame-row">
+    <div class="region-bar">
+      <div class="term-tabs" id="termTabs"></div>
+      <div class="region-bar-right">
+        <div class="grand-total-stars" id="grandTotalStars"></div>
         <button class="newgame-btn" onclick="goHome()" title="Title screen">🏠 Home</button>
-        <button class="newgame-btn" id="leaderboardBtn" onclick="openLeaderboard()" style="display:none;">🏆 Leaderboard</button>
         <div class="signedin-indicator-wrap" id="signedInIndicatorWrap"></div>
       </div>
-    </div>
-    <div class="term-tabs-row">
-      <div class="term-tabs" id="termTabs"></div>
-      <div class="grand-total-stars" id="grandTotalStars"></div>
     </div>
     <div class="region-wrap">
       <div class="region-img-box" id="regionImgBox"></div>
     </div>
   </div>
 
-  <!-- LEADERBOARD -->
-  <div class="screen" id="screen-leaderboard">
-    <div class="topbar"><span class="nav-btns"><button class="nav-btn" onclick="goToRegionMap()">🗺️ REGION MAP</button><button class="nav-btn" onclick="goHome()" title="Title screen">🏠</button></span><span>🏆 LEADERBOARD</span></div>
-    <div class="leaderboard-wrap">
-      <div class="leaderboard-card">
-        <div id="leaderboardBody"></div>
-      </div>
+  <!-- LEADERBOARD MODAL -->
+  <div class="lb-overlay" id="lbOverlay" onclick="if(event.target===this)closeLeaderboard()">
+    <div class="lb-modal" role="dialog" aria-label="Leaderboard">
+      <div class="lb-modal-head"><h2>🏆 Leaderboard</h2><button class="lb-close" onclick="closeLeaderboard()" aria-label="Close">✕</button></div>
+      <div id="leaderboardBody"></div>
     </div>
   </div>
 
@@ -5138,6 +5140,7 @@ function updateSignInUI(){
         <div class="signedin-popover" id="signedInPopover">
           <div class="sp-name" id="signedInPopoverName">${cloudUser.displayName || cloudUser.email || 'Google account'}</div>
           <button class="sp-menu-btn" onclick="openCharacterSelect(); toggleSignedInPopover();">✏️ Edit Profile</button>
+          <button class="sp-menu-btn" onclick="openLeaderboard(); toggleSignedInPopover();">🏆 Leaderboard</button>
           <div class="sp-divider"></div>
           <button class="sp-signout-btn" onclick="handleSignOutClick(); toggleSignedInPopover();">Sign out</button>
         </div>`;
@@ -5148,15 +5151,15 @@ function updateSignInUI(){
         </button>
         <div class="signedin-popover" id="signedInPopover">
           <button class="sp-menu-btn" onclick="openCharacterSelect(); toggleSignedInPopover();">✏️ Edit Profile</button>
+          <button class="sp-menu-btn" onclick="openLeaderboard(); toggleSignedInPopover();">🏆 Leaderboard</button>
           <button class="sp-menu-btn" onclick="handleSignInClick(); toggleSignedInPopover();">🔑 Sign in with Google</button>
         </div>`;
     }
   }
 
-  // Leaderboard requires an account (it reads other players' data, gated by
-  // Firestore rules to signed-in users only) — hide the entry point otherwise.
-  const lbBtn = document.getElementById('leaderboardBtn');
-  if(lbBtn) lbBtn.style.display = cloudUser ? 'inline-block' : 'none';
+  // Keep an open leaderboard modal in step with sign-in changes.
+  const lbo = document.getElementById('lbOverlay');
+  if(lbo && lbo.classList.contains('show') && lbSignedInShown !== !!cloudUser) openLeaderboard();
 }
 
 function toggleSignedInPopover(){
@@ -5818,13 +5821,17 @@ function goToRegionMap(){
   }
 }
 
+let lbSignedInShown = false;
+function closeLeaderboard(){ document.getElementById('lbOverlay').classList.remove('show'); }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeLeaderboard(); });
 async function openLeaderboard(){
-  showScreen('screen-leaderboard');
+  document.getElementById('lbOverlay').classList.add('show');
   const body = document.getElementById('leaderboardBody');
+  lbSignedInShown = !!cloudUser;
   body.innerHTML = `<div class="lb-loading">Loading leaderboard...</div>`;
 
   if(!cloudUser){
-    body.innerHTML = `<div class="lb-empty">Sign in with Google to see the leaderboard and join the rankings! ⭐</div>`;
+    body.innerHTML = `<div class="lb-empty">Sign in with Google to see the leaderboard and join the rankings! ⭐<br><button class="pixel-btn lb-signin-btn" onclick="handleSignInClick()">🔑 Sign in with Google</button></div>`;
     return;
   }
   if(!firebaseReady){
@@ -6040,7 +6047,7 @@ function titleStart(){
   if(!playerName) openCharacterSelect();
 }
 function titleProfile(){ sfxSelect(); hideTitle(); openCharacterSelect(); }
-function titleLeaderboard(){ sfxSelect(); hideTitle(); setBgm('world'); openLeaderboard(); }
+function titleLeaderboard(){ sfxSelect(); openLeaderboard(); }
 
 if(!hadSavedProfile || !lastActiveBefore || (Date.now() - lastActiveBefore) > TITLE_IDLE_MS){ showTitle(); }
 else { stampActive(); }
