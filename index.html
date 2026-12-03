@@ -280,6 +280,13 @@
     box-shadow:inset 0 0 0 2px #5a3408, inset 0 2px 0 rgba(255,255,255,.4), 0 4px 0 #3a2108, 0 0 18px rgba(255,200,80,.55), 0 8px 14px rgba(0,0,0,.5);
     animation:titlepulse 2s ease-in-out infinite; }
   @keyframes titlepulse{ 50%{ transform:scale(1.03); } }
+  .title-split{ position:relative; display:flex; align-items:stretch; border:2px solid #d9a93c; border-radius:6px;
+    background:linear-gradient(180deg,#6b4423,#4a2c14 55%,#3a2210);
+    box-shadow:inset 0 0 0 2px #2a1608, inset 0 2px 0 rgba(255,230,160,.25), 0 4px 0 #1d0f05, 0 8px 14px rgba(0,0,0,.55); }
+  .title-split button{ flex:1; background:none; border:0; box-shadow:none; border-radius:0; padding:12px 6px; cursor:pointer;
+    font-family:'Cinzel Decorative','Baloo 2',cursive; font-weight:700; font-size:13px; letter-spacing:1.2px; text-transform:uppercase; color:#ffe9a0; text-shadow:0 2px 0 #1d0f05; }
+  .title-split button:active{ transform:translateY(2px); }
+  .title-split .rivet{ align-self:center; flex:0 0 10px; height:10px; border-radius:50%; background:radial-gradient(#fff3b0,#b9801f); box-shadow:0 1px 2px #000; }
   .title-toggles{ display:flex; gap:8px; }
   .title-toggles button{ flex:1; font-size:11px; padding:9px 14px; letter-spacing:1px; }
   .title-toggles button.off{ opacity:0.6; text-decoration:line-through; }
@@ -695,8 +702,9 @@
   <div class="title-menu">
     <div class="title-welcome" id="titleWelcome"></div>
     <button class="pixel-btn primary" id="titleStartBtn" onclick="titleStart()">▶ CONTINUE</button>
-    <div class="title-toggles" id="titleAccountRow">
-      <button id="titleSignInBtn" onclick="titleSignIn()">🔑 SIGN IN</button>
+    <div class="title-split" id="titleAccountRow">
+      <button id="titleAcctLeft" onclick="titleAcctLeft()">🔑 SIGN IN</button>
+      <span class="rivet" id="titleAcctRivet"></span>
       <button id="titleProfileBtn" onclick="titleProfile()">✏️ PROFILE</button>
     </div>
     <button class="pixel-btn yellow" onclick="titleLeaderboard()">🏆 LEADERBOARD</button>
@@ -4478,12 +4486,42 @@ let currentSubjectKey = null;
 function CT(){ return SUBJECTS[currentSubjectKey].topics; } // current topics
 function CP(){ return PROGRESS[currentSubjectKey]; } // current progress array
 
+
+/* ---- Fit the region map and location maps to the available screen ----
+   The art is 3:2. Instead of always filling the page width (and scrolling when the window is
+   short), cap the map's width so its full height fits between its top edge and the bottom of the
+   viewport. Skipped in fullscreen/immersive mode, which already scales the whole app to fit. */
+function fitMapsToScreen(){
+  const app = document.getElementById('app');
+  // Only the map (and the stats bar that sits directly on it) is resized; headers keep their
+  // own full-width layout so a short landscape screen doesn't also collapse the header.
+  [['screen-region','.region-wrap',[]],['screen-localmap','.localmap-wrap',['.hud']]].forEach(([id,sel,extras])=>{
+    const scr = document.getElementById(id);
+    if(!scr) return;
+    const map = scr.querySelector(sel); if(!map) return;
+    const els = [map].concat(extras.map(x=>scr.querySelector(x)).filter(Boolean));
+    els.forEach(e=>{ e.style.maxWidth = ''; });
+    if(app.classList.contains('immersive-mode') || !scr.classList.contains('active')) return;
+    const full = scr.parentElement.clientWidth;
+    const top = map.getBoundingClientRect().top + window.scrollY;
+    const w = Math.max(480, Math.floor((window.innerHeight - top - 44) * 1.5));
+    if(w >= Math.min(full,1100)) return;
+    els.forEach(e=>{ e.style.maxWidth = w + 'px'; e.style.marginLeft = 'auto'; e.style.marginRight = 'auto'; });
+  });
+}
+let fitQueued = false;
+function queueFit(){ if(fitQueued) return; fitQueued = true; requestAnimationFrame(()=>{ fitQueued = false; fitMapsToScreen(); }); }
+window.addEventListener('resize', queueFit);
+window.addEventListener('orientationchange', ()=>setTimeout(queueFit,250));
+document.addEventListener('DOMContentLoaded', ()=>{ if(window.ResizeObserver){ new ResizeObserver(queueFit).observe(document.querySelector('#screen-region .region-bar')); const h=document.querySelector('#screen-localmap .hud'); if(h) new ResizeObserver(queueFit).observe(h); } queueFit(); });
+
 function showScreen(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   window.scrollTo(0,0);
   saveView(id);
   setBgm(id==='screen-pokebattle' ? 'battle' : 'world');
+  queueFit();
 }
 // Remember which map the player is on so a browser refresh returns to it instead of the
 // default region. Battles and the leaderboard are not remembered (the last map stays saved).
@@ -5142,8 +5180,8 @@ function updateSignInUI(){
         </button>
         <div class="signedin-popover" id="signedInPopover">
           <div class="sp-name" id="signedInPopoverName">${cloudUser.displayName || cloudUser.email || 'Google account'}</div>
-          <button class="sp-menu-btn" onclick="openCharacterSelect(); toggleSignedInPopover();">✏️ Edit Profile</button>
           <button class="sp-menu-btn" onclick="goHome(); toggleSignedInPopover();">🏠 Home</button>
+          <button class="sp-menu-btn" onclick="openCharacterSelect(); toggleSignedInPopover();">✏️ Edit Profile</button>
           <div class="sp-divider"></div>
           <button class="sp-signout-btn" onclick="handleSignOutClick(); toggleSignedInPopover();">Sign out</button>
         </div>`;
@@ -5153,8 +5191,8 @@ function updateSignInUI(){
           <span>👤 Account</span>
         </button>
         <div class="signedin-popover" id="signedInPopover">
-          <button class="sp-menu-btn" onclick="openCharacterSelect(); toggleSignedInPopover();">✏️ Edit Profile</button>
           <button class="sp-menu-btn" onclick="goHome(); toggleSignedInPopover();">🏠 Home</button>
+          <button class="sp-menu-btn" onclick="openCharacterSelect(); toggleSignedInPopover();">✏️ Edit Profile</button>
           <button class="sp-menu-btn" onclick="handleSignInClick(); toggleSignedInPopover();">🔑 Sign in with Google</button>
         </div>`;
     }
@@ -6043,9 +6081,9 @@ function refreshTitle(){
   const hasProfile = !!playerName;
   document.getElementById('titleWelcome').textContent = hasProfile ? ('Welcome back, ' + playerName + '!') : 'A new adventure awaits!';
   document.getElementById('titleStartBtn').textContent = hasProfile ? '▶ CONTINUE' : '▶ START ADVENTURE';
+  document.getElementById('titleAcctLeft').textContent = cloudUser ? '🚪 SIGN OUT' : '🔑 SIGN IN';
   document.getElementById('titleProfileBtn').style.display = hasProfile ? '' : 'none';
-  document.getElementById('titleSignInBtn').style.display = cloudUser ? 'none' : '';
-  document.getElementById('titleAccountRow').style.display = (hasProfile || !cloudUser) ? '' : 'none';
+  document.getElementById('titleAcctRivet').style.display = hasProfile ? '' : 'none';
 }
 function titleVisible(){ return document.getElementById('titleOverlay').classList.contains('show'); }
 function showTitle(){
@@ -6060,7 +6098,7 @@ function titleStart(){
   if(!playerName) openCharacterSelect();
 }
 function titleProfile(){ sfxSelect(); openCharacterSelect(); } // opens over the title; the title stays
-function titleSignIn(){ sfxSelect(); handleSignInClick(); } // signs in without leaving the title
+function titleAcctLeft(){ sfxSelect(); if(cloudUser) handleSignOutClick(); else handleSignInClick(); } // stays on the title
 function titleLeaderboard(){ sfxSelect(); openLeaderboard(); }
 
 if(!hadSavedProfile || !lastActiveBefore || (Date.now() - lastActiveBefore) > TITLE_IDLE_MS){ showTitle(); }
