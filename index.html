@@ -242,6 +242,7 @@
     background:url('assets/title/titlescreen.webp?v=1') center/cover no-repeat,
       linear-gradient(180deg,#27406b 0%,#6a5aa8 38%,#e59a5b 62%,#2f6b3a 63%,#17331f 100%);
   }
+  @media (max-aspect-ratio:1/1){ .title-overlay{ background-position:22% center, center; } }
   .title-overlay.show{ display:flex; animation:titlefade .5s ease both; }
   @keyframes titlefade{ from{opacity:0} to{opacity:1} }
   .title-overlay::after{ content:""; position:absolute; inset:0; pointer-events:none;
