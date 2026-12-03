@@ -6105,9 +6105,10 @@ function titleVisible(){ return document.getElementById('titleOverlay').classLis
 function showTitle(){
   refreshTitle();
   document.getElementById('titleOverlay').classList.add('show');
+  try{ sessionStorage.setItem('lqh_title_open','1'); }catch(e){}
   setBgm('title');
 }
-function hideTitle(){ document.getElementById('titleOverlay').classList.remove('show'); stampActive(); }
+function hideTitle(){ document.getElementById('titleOverlay').classList.remove('show'); try{ sessionStorage.removeItem('lqh_title_open'); }catch(e){} stampActive(); }
 function goHome(){ sfxSelect(); showTitle(); }
 function titleStart(){
   sfxSelect(); hideTitle(); setBgm('world');
@@ -6117,7 +6118,10 @@ function titleProfile(){ sfxSelect(); openCharacterSelect(); } // opens over the
 function titleAcctLeft(){ sfxSelect(); if(cloudUser) handleSignOutClick(); else handleSignInClick(); } // stays on the title
 function titleLeaderboard(){ sfxSelect(); openLeaderboard(); }
 
-if(!hadSavedProfile || !lastActiveBefore || (Date.now() - lastActiveBefore) > TITLE_IDLE_MS){ showTitle(); }
+let titleWasOpen = false;
+try{ titleWasOpen = sessionStorage.getItem('lqh_title_open') === '1'; }catch(e){}
+// A refresh while the title is showing keeps the title (sessionStorage survives reloads of the same tab).
+if(titleWasOpen || !hadSavedProfile || !lastActiveBefore || (Date.now() - lastActiveBefore) > TITLE_IDLE_MS){ showTitle(); }
 else { stampActive(); }
 
 </script>
