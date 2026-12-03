@@ -305,6 +305,11 @@
   .title-toggles{ display:flex; gap:8px; }
   .title-toggles button{ flex:1; font-size:11px; padding:9px 14px; letter-spacing:1px; }
   .title-toggles button.off{ opacity:0.6; text-decoration:line-through; }
+  .title-credits{ position:absolute; z-index:1; right:10px; bottom:8px; padding:6px 12px; cursor:pointer;
+    background:rgba(8,10,24,0.72); color:#ffe9a8; border:1px solid #d9a93c; border-radius:6px; font:700 12px 'Baloo 2',cursive; }
+  .credits-body{ text-align:center; font-family:'Baloo 2',cursive; line-height:1.5; }
+  .credits-body p{ margin:10px 0; }
+  @media (max-width:620px){ .title-overlay{ padding-bottom:max(5vh,50px); } }
   .title-ver{ font-size:11px; opacity:0.7; text-shadow:0 1px 3px #000; }
   /* Leaving the title for the map: zoom into the valley while fading out. */
   .title-overlay{ transform-origin:62% 48%; }
@@ -745,6 +750,7 @@
       <button id="titleSfxBtn" onclick="toggleSfx()">🔊 SFX: ON</button>
     </div>
   </div>
+  <button class="title-credits" onclick="openCredits()">🎼 Credits</button>
 </div>
 <!-- Overlays live outside #app: inside the scaled container (fullscreen) a transformed ancestor would misplace position:fixed elements. -->
   <!-- LEADERBOARD MODAL -->
@@ -752,6 +758,19 @@
   <div class="lb-modal" role="dialog" aria-label="Leaderboard">
     <div class="lb-modal-head"><h2>🏆 Leaderboard</h2><button class="lb-close" onclick="closeLeaderboard()" aria-label="Close">✕</button></div>
     <div id="leaderboardBody"></div>
+  </div>
+</div>
+
+<!-- CREDITS MODAL -->
+<div class="lb-overlay" id="creditsOverlay" onclick="if(event.target===this)closeCredits()">
+  <div class="lb-modal" role="dialog" aria-label="Credits">
+    <div class="lb-modal-head"><h2>🎼 Credits</h2><button class="lb-close" onclick="closeCredits()" aria-label="Close">✕</button></div>
+    <div class="credits-body">
+      <p><b>Music from Pixabay</b></p>
+      <p>"Fantasy Worlds • Crystal Caverns"<br>by Vadim_Makes_Sound</p>
+      <p>"Fantasy Worlds • Firelit Tavern"<br>by Vadim_Makes_Sound</p>
+      <p>"The Forgotten Keep (Night Version)"<br>by kaazoom</p>
+    </div>
   </div>
 </div>
 
@@ -5996,6 +6015,9 @@ function goToRegionMap(){
 let lbSignedInShown = false;
 function closeLeaderboard(){ document.getElementById('lbOverlay').classList.remove('show'); }
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeLeaderboard(); });
+function openCredits(){ sfxSelect(); document.getElementById('creditsOverlay').classList.add('show'); }
+function closeCredits(){ document.getElementById('creditsOverlay').classList.remove('show'); }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeCredits(); });
 async function openLeaderboard(){
   document.getElementById('lbOverlay').classList.add('show');
   const body = document.getElementById('leaderboardBody');
