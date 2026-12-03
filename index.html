@@ -882,22 +882,89 @@ function updateMuteBtnIcon(){
 function saveMusicMuted(){ try{ localStorage.setItem('lqh_music_muted', musicMuted ? '1' : '0'); }catch(e){} }
 function toggleSfx(){ audioMuted = !audioMuted; saveAudioMuted(); updateMuteBtnIcon(); if(!audioMuted) beep(880, 0.07); }
 function toggleMusic(){ musicMuted = !musicMuted; saveMusicMuted(); updateMuteBtnIcon(); applyBgm(); if(!musicMuted) sfxSelect(); }
-/* Background music. Add files here later, e.g. BGM_TRACKS.title = 'assets/audio/title.mp3'.
-   A track starts after the first tap (browsers block autoplay), loops, and obeys the music toggle. */
-const BGM_TRACKS = { title:null, world:null, battle:null };
-let bgmKey = 'title', bgmEl = null, bgmCur = null;
-function setBgm(key){ bgmKey = key; applyBgm(); }
-function applyBgm(){
-  const src = BGM_TRACKS[bgmKey];
-  if(musicMuted || !src){ if(bgmEl) bgmEl.pause(); return; }
-  if(!bgmEl){ bgmEl = new Audio(); bgmEl.loop = true; bgmEl.volume = 0.4; }
-  if(bgmCur !== src){ bgmEl.src = src; bgmCur = src; }
-  bgmEl.play().catch(()=>{});
+/* Background music. Played through Web Audio so the loop is seamless and the volume ramps work
+   on iPhone/iPad too. One track per key: the title screen, then one per region. loopStart/loopEnd
+   are seconds; each file has a crossfade baked into its seam, so keep them matched to the file.
+   Nothing is downloaded until the first tap/keypress (browsers block autoplay) or while music is off. */
+const BGM_TRACKS = {
+  title:         { src:'assets/audio/title.mp3?v=1',         loopStart:31.270, loopEnd:134.477 },
+  windyplains:   { src:'assets/audio/windyplains.mp3?v=1',   loopStart:44.180, loopEnd:117.873 },
+  verdantforest: { src:'assets/audio/verdantforest.mp3?v=1', loopStart:4.620,  loopEnd:116.738 }
+};
+const BGM_VOL_FULL = 0.35;  // title screen and region map
+const BGM_VOL_LOW = 0.14;   // inside locations and during encounters
+const BGM_FADE = 0.9;       // seconds
+let audioUnlocked = false;
+let bgmNow = null;          // { key, source, gain } currently playing
+let bgmWantKey = null, bgmWantVol = 0, bgmLoading = null;
+function audioCtx(){
+  if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+  return actx;
 }
+function rampGain(gain, to, secs){
+  const g = gain.gain, now = actx.currentTime, from = g.value;
+  g.cancelScheduledValues(now);
+  g.setValueAtTime(from, now);
+  g.linearRampToValueAtTime(to, now + secs);
+}
+function stopBgm(){
+  if(!bgmNow) return;
+  const old = bgmNow; bgmNow = null;
+  rampGain(old.gain, 0, BGM_FADE);
+  try{ old.source.stop(actx.currentTime + BGM_FADE + 0.05); }catch(e){}
+}
+/* Work out which track and volume fit what is on screen. leavingTitle: the title is still
+   zooming out, so go by the screen underneath it. */
+function syncBgm(leavingTitle){
+  const onTitle = !leavingTitle && titleVisible();
+  const screen = document.querySelector('.screen.active');
+  const full = onTitle || (screen && screen.id==='screen-region');
+  bgmWantKey = onTitle ? 'title' : currentRegionKey;
+  bgmWantVol = full ? BGM_VOL_FULL : BGM_VOL_LOW;
+  applyBgm();
+}
+function applyBgm(){
+  if(!audioUnlocked) return;
+  const key = bgmWantKey, track = BGM_TRACKS[key];
+  if(musicMuted || !track){ stopBgm(); return; }
+  try{ audioCtx(); }catch(e){ return; }
+  if(bgmNow && bgmNow.key===key){ rampGain(bgmNow.gain, bgmWantVol, BGM_FADE); return; }
+  if(bgmLoading===key) return;
+  bgmLoading = key;
+  fetch(track.src)
+    .then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(data=>new Promise((ok,fail)=>actx.decodeAudioData(data, ok, fail)))
+    .then(buffer=>{
+      if(bgmLoading===key) bgmLoading = null;
+      if(musicMuted || bgmWantKey!==key || (bgmNow && bgmNow.key===key)) return;
+      stopBgm();
+      const source = actx.createBufferSource(), gain = actx.createGain();
+      source.buffer = buffer; source.loop = true;
+      source.loopStart = track.loopStart; source.loopEnd = track.loopEnd;
+      gain.gain.value = 0;
+      source.connect(gain); gain.connect(actx.destination);
+      source.start();
+      bgmNow = { key, source, gain };
+      rampGain(gain, bgmWantVol, BGM_FADE);
+    })
+    .catch(()=>{ if(bgmLoading===key) bgmLoading = null; }); // offline: retried on the next screen change
+}
+function unlockAudio(){
+  try{
+    const c = audioCtx();
+    if(c.state!=='running' && !document.hidden) c.resume();
+  }catch(e){ return; }
+  if(!audioUnlocked){ audioUnlocked = true; syncBgm(); }
+}
+['pointerdown','pointerup','keydown','click'].forEach(t=>document.addEventListener(t, unlockAudio, true));
+document.addEventListener('visibilitychange', ()=>{
+  if(!actx) return;
+  if(document.hidden) actx.suspend(); else actx.resume();
+});
 function beep(freq, dur=0.09, type='square', vol=0.05){
   if(audioMuted) return;
   try{
-    if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)();
+    audioCtx();
     const osc = actx.createOscillator(); const gain = actx.createGain();
     osc.type = type; osc.frequency.value = freq;
     osc.connect(gain); gain.connect(actx.destination);
@@ -4561,7 +4628,7 @@ function showScreen(id){
   document.getElementById(id).classList.add('active');
   window.scrollTo(0,0);
   saveView(id);
-  setBgm(id==='screen-pokebattle' ? 'battle' : 'world');
+  syncBgm();
   queueFit();
 }
 // Remember which map the player is on so a browser refresh returns to it instead of the
@@ -5999,6 +6066,7 @@ function selectRegion(rk){
   currentRegionKey = rk;
   renderRegionMap();
   saveView('screen-region');
+  syncBgm();
 }
 
 function renderRegionMap(){
@@ -6151,7 +6219,7 @@ function showTitle(){
   refreshTitle();
   document.getElementById('titleOverlay').classList.add('show');
   try{ sessionStorage.setItem('lqh_title_open','1'); }catch(e){}
-  setBgm('title');
+  syncBgm();
 }
 function hideTitle(){ document.getElementById('titleOverlay').classList.remove('show'); try{ sessionStorage.removeItem('lqh_title_open'); }catch(e){} stampActive(); }
 function goHome(){ sfxSelect(); showTitle(); }
@@ -6166,7 +6234,7 @@ function leaveTitle(done){
   setTimeout(fin, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 560);
 }
 function titleStart(){
-  sfxSelect(); setBgm('world');
+  sfxSelect(); syncBgm(true);
   leaveTitle(()=>{ if(!playerName) openCharacterSelect(); });
 }
 function titleProfile(){ sfxSelect(); openCharacterSelect(); } // opens over the title; the title stays
