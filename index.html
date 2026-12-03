@@ -4537,7 +4537,7 @@ function pokeAnswer(displayIdx){
   if(origAnsweredIdx===qItem.correct){
     btns[displayIdx].classList.add('correct');
     sfxCorrect();
-    const heal = npc.examReview ? 10 : 22;
+    const heal = 22;
     pokeState.villagerHP = Math.min(pokeState.villagerMax, pokeState.villagerHP+heal);
     villagerSprite.classList.add('heal-pulse');
     setTimeout(()=>{ villagerSprite.classList.remove('heal-pulse'); }, 1100);
@@ -4548,7 +4548,7 @@ function pokeAnswer(displayIdx){
   } else {
     btns[displayIdx].classList.add('wrong'); btns[correctDisplayIdx].classList.add('correct');
     sfxWrong();
-    const drain = npc.examReview ? 10 : 22;
+    const drain = 22;
     pokeState.heroMP = Math.max(0, pokeState.heroMP-drain);
     pokeState.wrongCount++;
     heroSprite.classList.add('misfire');
@@ -4583,19 +4583,12 @@ function endPokeBattle(won){
   const npc = owActiveQuest;
   owBattleActive = false;
   if(won){
+    // 5 correct answers win and 5 wrong lose (heal/drain 22 of 100).
+    // 0 wrong = 3 stars, 1-2 wrong = 2 stars, 3-4 wrong = 1 star.
     let stars;
-    if(npc.examReview){
-      // Exam-review battles are ~2x longer (10 hits to win vs. 5), so they use
-      // their own, deliberately more lenient thresholds rather than the
-      // regular-topic thresholds scaled strictly by battle length.
-      if(pokeState.wrongCount<=2) stars = 3;
-      else if(pokeState.wrongCount<=6) stars = 2;
-      else stars = 1;
-    } else {
-      if(pokeState.wrongCount===0) stars = 3;
-      else if(pokeState.wrongCount<=2) stars = 2;
-      else stars = 1;
-    }
+    if(pokeState.wrongCount===0) stars = 3;
+    else if(pokeState.wrongCount<=2) stars = 2;
+    else stars = 1;
     const wasFirst = CP()[npc.topicIdx] === 0;
     if(stars > CP()[npc.topicIdx]){ CP()[npc.topicIdx] = stars; saveProgressLocal(); cloudSyncProgress(); }
     if(npc.examReview && npc.topicKey){
@@ -4937,8 +4930,7 @@ function renderRegionMap(){
     const maxStars = regionMaxStarsForSubject(loc.subject);
     const mastered = regionLocationMastered(loc.subject);
     const starDisplay = mastered ? '⭐⭐⭐' : (stars>0 ? `⭐ ${stars}/${maxStars}` : '');
-    const hasExamReview = subj.topics.some(t=>t.examReview);
-    const examMastered = hasExamReview && examReviewMastered(loc.subject);
+    const hasNewQuest = subj.topics.some((t,ti)=> ((PROGRESS[loc.subject]||[])[ti]||0) === 0);
     const size = loc.size !== undefined ? loc.size : 15;
     // sizeY lets the tap zone be an ellipse (independent height-to-width ratio) rather than a
     // fixed circle. Defaults to matching size, so any location without sizeY set behaves exactly
@@ -4953,7 +4945,7 @@ function renderRegionMap(){
     return `
       <div class="region-zone" style="left:${loc.cx}%; top:${loc.cy}%; width:${size}%; height:${heightPct}%;" onclick="pickRegionLocation('${loc.key}')">
         <div class="region-zone-inner"></div>
-        <div class="region-zone-label"><span class="region-zone-name-line">${loc.name} <span class="region-zone-subject">- ${subjectShortLabel(loc.subject)}</span>${hasExamReview ? (examMastered ? '<span class="exam-review-badge exam-review-badge-inline exam-review-badge-done" title="All exam review topics mastered">✓</span>' : '<span class="exam-review-badge exam-review-badge-inline" title="Exam review topics available">!</span>') : ''}</span>${starDisplay?`<div class="region-zone-stars">${starDisplay}</div>`:''}</div>
+        <div class="region-zone-label"><span class="region-zone-name-line">${loc.name} <span class="region-zone-subject">- ${subjectShortLabel(loc.subject)}</span>${hasNewQuest ? '<span class="exam-review-badge exam-review-badge-inline" title="New quests available">!</span>' : ''}</span>${starDisplay?`<div class="region-zone-stars">${starDisplay}</div>`:''}</div>
       </div>`;
   }).join('');
   // The image lives in its own clipped (rounded-corner) frame; zone markers/labels sit in an
@@ -5009,7 +5001,7 @@ function renderLocalMap(loc){
     return `
       <div class="npc-zone" style="left:${spot.x}%; top:${spot.y}%; width:${size}%;" onclick="pickLocalMapNpc(${i})">
         ${starDisplay?`<div class="npc-zone-stars">${starDisplay}</div>`:''}
-        ${t.examReview ? ((EXAM_PROGRESS[t.key]||0) >= 3 ? '<div class="exam-review-badge npc-exam-badge exam-review-badge-done" title="Exam review topic mastered">✓</div>' : '<div class="exam-review-badge npc-exam-badge" title="Exam review topic">!</div>') : ''}
+        ${stars===0 ? '<div class="exam-review-badge npc-exam-badge" title="New quest">!</div>' : ''}
         <div class="npc-marker ${spriteSrc?'has-sprite':''}">${spriteInner}</div>
       </div>`;
   }).join('');
