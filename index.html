@@ -46,6 +46,10 @@
   .topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; font-size:14px; color:var(--text-dim); }
   .topbar .crumb{ cursor:pointer; color:var(--blue); }
   .topbar .crumb:hover{ color:var(--yellow); }
+  .nav-btns{ display:flex; gap:8px; }
+  .nav-btn{ font-family:'Baloo 2',cursive; font-weight:700; font-size:13px; line-height:1; padding:8px 12px; min-height:36px; cursor:pointer;
+    color:#f4f4f8; background:rgba(28,111,150,0.85); border:2px solid rgba(255,255,255,0.28); border-radius:9px; }
+  .nav-btn:active{ transform:translateY(1px) scale(0.97); }
 
   .pixel-panel{
     background:var(--panel); border:1px solid var(--border); border-radius:16px;
@@ -691,6 +695,7 @@
     <div class="region-title-banner">
       <span class="app-logo">⚔️ Learning Quest</span>
       <div class="newgame-row">
+        <button class="newgame-btn" onclick="goHome()" title="Title screen">🏠 Home</button>
         <button class="newgame-btn" id="leaderboardBtn" onclick="openLeaderboard()" style="display:none;">🏆 Leaderboard</button>
         <div class="signedin-indicator-wrap" id="signedInIndicatorWrap"></div>
       </div>
@@ -706,7 +711,7 @@
 
   <!-- LEADERBOARD -->
   <div class="screen" id="screen-leaderboard">
-    <div class="topbar"><span class="crumb" onclick="goToRegionMap()">← REGION MAP</span><span>🏆 LEADERBOARD</span></div>
+    <div class="topbar"><span class="nav-btns"><button class="nav-btn" onclick="goToRegionMap()">🗺️ REGION MAP</button><button class="nav-btn" onclick="goHome()" title="Title screen">🏠</button></span><span>🏆 LEADERBOARD</span></div>
     <div class="leaderboard-wrap">
       <div class="leaderboard-card">
         <div id="leaderboardBody"></div>
@@ -740,7 +745,7 @@
 
   <!-- RENDERED LOCAL MAP -->
   <div class="screen" id="screen-localmap">
-    <div class="topbar"><span class="crumb" onclick="goToRegionMap()">← REGION MAP</span></div>
+    <div class="topbar"><span class="nav-btns"><button class="nav-btn" onclick="goToRegionMap()">🗺️ REGION MAP</button><button class="nav-btn" onclick="goHome()" title="Title screen">🏠</button></span></div>
     <div class="hud">
       <span>QUESTS: <b id="localHudQuests">0</b>/<span id="localHudTotal">0</span></span>
       <span class="hud-location-title" id="localHudLocationTitle"></span>
@@ -758,7 +763,7 @@
 
   <!-- OVERWORLD MODE -->
   <div class="screen" id="screen-overworld">
-    <div class="topbar"><span class="crumb" onclick="goToRegionMap()">← REGION MAP</span><span id="owSubjectLabel"></span></div>
+    <div class="topbar"><span class="nav-btns"><button class="nav-btn" onclick="goToRegionMap()">🗺️ REGION MAP</button><button class="nav-btn" onclick="goHome()" title="Title screen">🏠</button></span><span id="owSubjectLabel"></span></div>
     <div class="hud">
       <span>QUESTS: <b id="owHudQuests">0</b>/<span id="owHudTotal">0</span></span>
       <span>⭐ STARS: <b id="owHudStars">0</b></span>
@@ -6014,6 +6019,7 @@ function showTitle(){
   setBgm('title');
 }
 function hideTitle(){ document.getElementById('titleOverlay').classList.remove('show'); stampActive(); }
+function goHome(){ sfxSelect(); showTitle(); }
 function titleStart(){
   sfxSelect(); hideTitle(); setBgm('world');
   if(!playerName) openCharacterSelect();
